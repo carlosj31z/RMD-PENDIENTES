@@ -1,0 +1,9 @@
+{
+  "name": "programa-produccion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Programa de Producción — dashboard estático con backend serverless en Vercel para persistencia compartida de datos.",
+  "dependencies": {
+    "@vercel/kv": "^2.0.0"
+  }
+}
