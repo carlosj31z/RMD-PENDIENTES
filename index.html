@@ -2,7 +2,7 @@
 <html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Programa de Producción</title>
 
     <!-- Tailwind CSS -->
@@ -71,6 +71,8 @@
 
         * { -webkit-tap-highlight-color: transparent; }
 
+        html { -webkit-text-size-adjust: 100%; }
+
         body {
             font-family: 'Inter', sans-serif;
             background-color: #0b1120;
@@ -78,6 +80,22 @@
             color: #f8fafc;
             background-attachment: fixed;
             overflow-x: hidden;
+            padding-left: max(0.75rem, env(safe-area-inset-left));
+            padding-right: max(0.75rem, env(safe-area-inset-right));
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+        }
+
+        /* Scroll con inercia en paneles con overflow (listas, tablas, calendario) */
+        .custom-scrollbar, #tablaPendientesWrapper, #areaFiltersContainer {
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Objetivo táctil mínimo recomendado (44x44px) en controles interactivos, sobre todo en móvil */
+        @media (max-width: 768px) {
+            .drop-zone-mini { min-height: 44px; padding: 0.6rem 0.9rem; }
+            .filter-pill { min-height: 40px; display: inline-flex; align-items: center; }
+            .gooey-nav-container nav ul li a { min-height: 40px; }
+            button, .drop-zone-mini, [role="button"] { touch-action: manipulation; }
         }
 
         #ambient-bg {
@@ -329,6 +347,14 @@
             .fc-daygrid-event { white-space: normal !important; }
         }
 
+        /* Foco visible y accesible para navegación por teclado (tarjetas KPI, zonas de carga, filas de alerta) */
+        [role="button"]:focus-visible,
+        .drop-zone-mini:focus-visible,
+        .kpi-filter:focus-visible {
+            outline: 2px solid #60a5fa;
+            outline-offset: 2px;
+        }
+
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
@@ -458,7 +484,6 @@
                     Programa de Producción
                 </span>
             </h1>
-            <span id="syncStatusIndicator" class="text-[11px] font-medium text-slate-500"></span>
         </div>
         <button onclick="clearCurrentTabData()" class="w-full md:w-auto justify-center bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-600 hover:text-white px-4 py-2 rounded-lg text-xs font-medium transition-all shadow-lg flex items-center gap-1.5 backdrop-blur-sm active:scale-95">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -491,8 +516,8 @@
 
         <!-- Inline Upload Zone RMD -->
         <div class="flex items-center gap-2" id="inlineUploadRMD">
-            <div class="drop-zone-mini" id="dropZoneRMD" onclick="document.getElementById('fileInputRMD').click()" title="Cargar Excel RMD">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+            <div class="drop-zone-mini" id="dropZoneRMD" onclick="document.getElementById('fileInputRMD').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('fileInputRMD').click();}" role="button" tabindex="0" title="Cargar Excel RMD" aria-label="Cargar Excel RMD">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
                 <span>Cargar Excel</span>
             </div>
             <input type="file" id="fileInputRMD" class="hidden" accept=".xlsx, .xls" onchange="handleFileRMD(event)">
@@ -500,25 +525,25 @@
         </div>
 
         <!-- Inline Upload Zone Prod -->
-        <div class="flex items-center gap-2" id="inlineUploadProd" style="display:none;">
-            <div class="drop-zone-mini prod-style" id="dropZoneProd" onclick="document.getElementById('fileInputProd').click()" title="Cargar Excel Producción">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+        <div class="flex items-center gap-2 flex-wrap" id="inlineUploadProd" style="display:none;">
+            <div class="drop-zone-mini prod-style" id="dropZoneProd" onclick="document.getElementById('fileInputProd').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('fileInputProd').click();}" role="button" tabindex="0" title="Cargar Excel Producción" aria-label="Cargar Excel Producción">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-emerald-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                 <span>Cargar Excel</span>
             </div>
             <input type="file" id="fileInputProd" class="hidden" accept=".xlsx, .xls" onchange="handleFileProd(event)">
             <span class="text-xs text-emerald-400 font-medium" id="prodStatusBadge" style="display:none;">✓ Cargado</span>
 
-            <!-- Nuevo: carga de Base de Datos de materiales -->
-            <div class="drop-zone-mini" id="dropZoneBaseDatos" onclick="document.getElementById('fileInputBaseDatos').click()" title="Cargar Base de Datos de materiales">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 7v10c0 1.657 3.582 3 8 3s8-1.343 8-3V7M4 7c0 1.657 3.582 3 8 3s8-1.343 8-3M4 7c0-1.657 3.582-3 8-3s8 1.343 8 3" /></svg>
+            <!-- Carga de Base de Datos de materiales (manual) -->
+            <div class="drop-zone-mini" id="dropZoneBaseDatos" onclick="document.getElementById('fileInputBaseDatos').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('fileInputBaseDatos').click();}" role="button" tabindex="0" title="Cargar Base de Datos de materiales" aria-label="Cargar Base de Datos de materiales">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-cyan-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 7v10c0 1.657 3.582 3 8 3s8-1.343 8-3V7M4 7c0 1.657 3.582 3 8 3s8-1.343 8-3M4 7c0-1.657 3.582-3 8-3s8 1.343 8 3" /></svg>
                 <span>Base de Datos</span>
             </div>
             <input type="file" id="fileInputBaseDatos" class="hidden" accept=".xlsx, .xls" onchange="handleFileBaseDatos(event)">
             <span class="text-xs text-cyan-400 font-medium" id="baseDatosStatusBadge" style="display:none;">✓ Cargado</span>
 
-            <!-- Nuevo: carga de RMD Autorizados -->
-            <div class="drop-zone-mini" id="dropZoneRmdAutorizados" onclick="document.getElementById('fileInputRmdAutorizados').click()" title="Cargar RMD Autorizados">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <!-- Carga de RMD Autorizados -->
+            <div class="drop-zone-mini" id="dropZoneRmdAutorizados" onclick="document.getElementById('fileInputRmdAutorizados').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('fileInputRmdAutorizados').click();}" role="button" tabindex="0" title="Cargar RMD Autorizados" aria-label="Cargar RMD Autorizados">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 <span>RMD Autorizados</span>
             </div>
             <input type="file" id="fileInputRmdAutorizados" class="hidden" accept=".xlsx, .xls" onchange="handleFileRmdAutorizados(event)">
@@ -531,15 +556,15 @@
 
         <!-- KPIs RMD -->
         <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 md:gap-4 section-spacing">
-            <div class="card card-hover p-4 cursor-pointer transition-all kpi-filter active-filter opacity-0" onclick="setFilterRMD('ALL')" id="kpi-card-total">
+            <div class="card card-hover p-4 cursor-pointer transition-all kpi-filter active-filter opacity-0" onclick="setFilterRMD('ALL')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setFilterRMD('ALL');}" role="button" tabindex="0" aria-label="Filtrar: todas las plantas" id="kpi-card-total">
                 <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Total Productos</p>
                 <p id="kpi-total" class="text-2xl font-bold mt-1.5 text-white">0</p>
             </div>
-            <div class="card card-hover p-4 cursor-pointer transition-all kpi-filter opacity-0" onclick="setFilterRMD('ATE')" id="kpi-card-ate">
+            <div class="card card-hover p-4 cursor-pointer transition-all kpi-filter opacity-0" onclick="setFilterRMD('ATE')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setFilterRMD('ATE');}" role="button" tabindex="0" aria-label="Filtrar: Planta ATE" id="kpi-card-ate">
                 <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Planta ATE</p>
                 <p id="kpi-ate" class="text-2xl font-bold mt-1.5 text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400">0</p>
             </div>
-            <div class="card card-hover p-4 cursor-pointer transition-all kpi-filter opacity-0" onclick="setFilterRMD('LIMA')" id="kpi-card-lima">
+            <div class="card card-hover p-4 cursor-pointer transition-all kpi-filter opacity-0" onclick="setFilterRMD('LIMA')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();setFilterRMD('LIMA');}" role="button" tabindex="0" aria-label="Filtrar: Planta LIMA" id="kpi-card-lima">
                 <p class="text-xs text-slate-400 uppercase font-bold tracking-wider">Planta LIMA</p>
                 <p id="kpi-lima" class="text-2xl font-bold mt-1.5 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-400">0</p>
             </div>
@@ -629,7 +654,7 @@
 
         <!-- Filtros de Áreas -->
         <div class="opacity-0 flex gap-1.5 overflow-x-auto pb-2 custom-scrollbar section-spacing -mx-3 px-3 md:mx-0 md:px-0" id="areaFiltersContainer">
-            <button class="filter-pill active px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap" onclick="setAreaFilter('TODAS')">TODAS</button>
+            <button class="filter-pill active px-3 py-1 rounded-full text-xs font-medium" onclick="setAreaFilter('TODAS')">TODAS</button>
         </div>
 
         <!-- KPIs Producción -->
@@ -702,7 +727,7 @@
             </div>
         </div>
 
-        <!-- Nuevo: Tendencia de producción por día -->
+        <!-- Tendencia de producción por día -->
         <div class="card p-4 md:p-5 opacity-0 section-spacing">
             <h2 class="font-semibold text-slate-200 mb-4 text-sm flex items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>
@@ -713,7 +738,7 @@
             </div>
         </div>
 
-        <!-- Nuevo: Panel de Validación de Materiales (cruce BASE DE DATOS + RMD Autorizados) -->
+        <!-- Panel de Validación de Materiales (cruce BASE DE DATOS + RMD Autorizados) -->
         <div class="card p-4 md:p-5 opacity-0 section-spacing" id="cardValidacionMateriales">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
                 <h2 class="font-semibold text-slate-200 text-sm flex items-center gap-2">
@@ -838,90 +863,12 @@
 
         let currentTab = 'rmd';
 
-        // ==================== STORAGE LAYER (servidor compartido + caché local) ====================
-        // Capa híbrida:
-        //  1) Intenta guardar/leer en el backend (/api/store), que persiste en una base de datos
-        //     compartida (Vercel KV) — así los datos sobreviven al desplegar en Vercel y se
-        //     comparten entre cualquier computadora/navegador que abra la app.
-        //  2) Siempre mantiene una copia en IndexedDB (localForage) como caché offline y como
-        //     respaldo automático si el backend no está disponible (ej. abriendo el archivo local
-        //     sin desplegar, o sin conexión a internet).
-        const dbStore = localforage.createInstance({
-            name: 'programaProduccionDB',
-            storeName: 'datos_app'
-        });
+        // ==================== STORAGE LAYER (solo almacenamiento local en el navegador, sin nube) ====================
+        const dbStore = localforage.createInstance({ name: 'programaProduccionDB', storeName: 'datos_app' });
 
-        // Se pone en false si detectamos que no hay backend (para no seguir intentando en cada
-        // llamada y no llenar la consola de errores de red al usar la app solo en local).
-        let backendDisponible = true;
-        const API_BASE = '/api/store';
-
-        function actualizarIndicadorSync(estado) {
-            const el = document.getElementById('syncStatusIndicator');
-            if (!el) return;
-            const cfg = {
-                ok: { text: '● Sincronizado con la nube', cls: 'text-emerald-400' },
-                local: { text: '● Solo almacenamiento local (sin backend)', cls: 'text-amber-400' },
-                syncing: { text: '● Sincronizando…', cls: 'text-blue-400' }
-            }[estado] || { text: '', cls: 'text-slate-500' };
-            el.textContent = cfg.text;
-            el.className = `text-[11px] font-medium ${cfg.cls}`;
-        }
-
-        async function storeSet(key, value) {
-            try { await dbStore.setItem(key, value); }
-            catch (err) { console.error('IndexedDB set error:', key, err); }
-
-            if (!backendDisponible) return true;
-            try {
-                const res = await fetch(API_BASE, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ key, value })
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                actualizarIndicadorSync('ok');
-            } catch (err) {
-                backendDisponible = false;
-                actualizarIndicadorSync('local');
-                console.warn('No se pudo sincronizar con el servidor; los cambios quedan solo en este navegador:', key, err);
-            }
-            return true;
-        }
-
-        async function storeGet(key) {
-            if (backendDisponible) {
-                try {
-                    const res = await fetch(`${API_BASE}?key=${encodeURIComponent(key)}`);
-                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                    const data = await res.json();
-                    if (data && data.value !== null && data.value !== undefined) {
-                        await dbStore.setItem(key, data.value);
-                        actualizarIndicadorSync('ok');
-                        return data.value;
-                    }
-                    actualizarIndicadorSync('ok');
-                } catch (err) {
-                    backendDisponible = false;
-                    actualizarIndicadorSync('local');
-                    console.warn('Sin conexión con el servidor; usando datos guardados en este navegador para', key);
-                }
-            }
-            try { return await dbStore.getItem(key); }
-            catch (err) { console.error('IndexedDB get error:', key, err); return null; }
-        }
-
-        async function storeRemove(key) {
-            try { await dbStore.removeItem(key); }
-            catch (err) { console.error('IndexedDB remove error:', key, err); }
-            if (!backendDisponible) return true;
-            try {
-                await fetch(`${API_BASE}?key=${encodeURIComponent(key)}`, { method: 'DELETE' });
-            } catch (err) {
-                console.warn('No se pudo eliminar en el servidor:', key, err);
-            }
-            return true;
-        }
+        async function storeSet(key, value) { try { await dbStore.setItem(key, value); } catch (err) { console.error('IndexedDB set error:', key, err); } return true; }
+        async function storeGet(key) { try { return await dbStore.getItem(key); } catch (err) { console.error('IndexedDB get error:', key, err); return null; } }
+        async function storeRemove(key) { try { await dbStore.removeItem(key); } catch (err) { console.error('IndexedDB remove error:', key, err); } return true; }
 
         // ==================== GOOEY NAV ====================
         function initGooeyNav() {
@@ -939,33 +886,26 @@
             let activeIndex = 0;
 
             const noise = (n = 1) => n / 2 - Math.random() * n;
-
             const getXY = (distance, pointIndex, totalPoints) => {
                 const angle = ((360 + noise(8)) / totalPoints) * pointIndex * (Math.PI / 180);
                 return [distance * Math.cos(angle), distance * Math.sin(angle)];
             };
-
             const createParticle = (i, t, d, r) => {
                 let rotate = noise(r / 10);
                 return {
                     start: getXY(d[0], particleCount - i, particleCount),
                     end: getXY(d[1] + noise(7), particleCount - i, particleCount),
-                    time: t,
-                    scale: 1 + noise(0.2),
-                    color: colors[Math.floor(Math.random() * colors.length)],
+                    time: t, scale: 1 + noise(0.2), color: colors[Math.floor(Math.random() * colors.length)],
                     rotate: rotate > 0 ? (rotate + r / 20) * 10 : (rotate - r / 20) * 10
                 };
             };
 
             const makeParticles = (element) => {
-                const d = particleDistances;
-                const r = particleR;
+                const d = particleDistances, r = particleR;
                 element.classList.remove('active');
-
                 for (let i = 0; i < particleCount; i++) {
                     const t = animationTime * 2 + noise(timeVariance * 2);
                     const p = createParticle(i, t, d, r);
-
                     setTimeout(() => {
                         const particle = document.createElement('span');
                         const point = document.createElement('span');
@@ -978,16 +918,11 @@
                         particle.style.setProperty('--scale', `${p.scale}`);
                         particle.style.setProperty('--color', `var(--color-${p.color}, white)`);
                         particle.style.setProperty('--rotate', `${p.rotate}deg`);
-
                         point.classList.add('point');
                         particle.appendChild(point);
                         element.appendChild(particle);
-                        requestAnimationFrame(() => {
-                            element.classList.add('active');
-                        });
-                        setTimeout(() => {
-                            try { element.removeChild(particle); } catch {}
-                        }, t);
+                        requestAnimationFrame(() => { element.classList.add('active'); });
+                        setTimeout(() => { try { element.removeChild(particle); } catch {} }, t);
                     }, 30);
                 }
             };
@@ -996,12 +931,7 @@
                 if (!container || !filterEl) return;
                 const containerRect = container.getBoundingClientRect();
                 const pos = element.getBoundingClientRect();
-                Object.assign(filterEl.style, {
-                    left: `${pos.x - containerRect.x}px`,
-                    top: `${pos.y - containerRect.y}px`,
-                    width: `${pos.width}px`,
-                    height: `${pos.height}px`
-                });
+                Object.assign(filterEl.style, { left: `${pos.x - containerRect.x}px`, top: `${pos.y - containerRect.y}px`, width: `${pos.width}px`, height: `${pos.height}px` });
             };
 
             const handleNavClick = (index, liEl) => {
@@ -1016,15 +946,16 @@
                     makeParticles(filterEl);
                 }
                 gsap.fromTo(liEl.querySelector('a'), { scale: 0.85 }, { scale: 1, duration: 0.45, ease: "elastic.out(1, 0.5)" });
-                const tab = liEl.getAttribute('data-tab');
-                switchTab(tab);
+                switchTab(liEl.getAttribute('data-tab'));
             };
 
             const activeLi = items[activeIndex];
             if (activeLi) setTimeout(() => updateEffectPosition(activeLi), 100);
-
             items.forEach((li, index) => {
                 li.addEventListener('click', () => handleNavClick(index, li));
+                li.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNavClick(index, li); }
+                });
             });
 
             const resizeObserver = new ResizeObserver(() => {
@@ -1040,9 +971,7 @@
             if (!glowOrb) return;
             let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2, orbX = mouseX, orbY = mouseY;
             const isTouch = window.matchMedia('(pointer: coarse)').matches;
-            if (!isTouch) {
-                window.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
-            }
+            if (!isTouch) window.addEventListener('mousemove', (e) => { mouseX = e.clientX; mouseY = e.clientY; });
             function animate() {
                 orbX += (mouseX - orbX) * 0.04; orbY += (mouseY - orbY) * 0.04;
                 glowOrb.style.transform = `translate(calc(-50% + ${orbX - window.innerWidth / 2}px), calc(-50% + ${orbY - window.innerHeight / 2}px))`;
@@ -1052,7 +981,6 @@
         }
 
         // ==================== TILT/SPOTLIGHT (signature micro-interaction) ====================
-        // Aplica un spotlight sutil + tilt 3D a las tarjetas KPI principales (desktop only).
         function initTiltCards() {
             if (window.matchMedia('(pointer: coarse)').matches) return;
             const cards = document.querySelectorAll('.kpi-filter');
@@ -1070,9 +998,7 @@
                     const ry = ((x / rect.width) - 0.5) * 6;
                     gsap.to(card, { rotateX: rx, rotateY: ry, duration: 0.4, ease: "power2.out", transformPerspective: 600 });
                 });
-                card.addEventListener('mouseleave', () => {
-                    gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.6, ease: "power3.out" });
-                });
+                card.addEventListener('mouseleave', () => { gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.6, ease: "power3.out" }); });
             });
         }
 
@@ -1080,7 +1006,6 @@
         function switchTab(tab) {
             if (currentTab === tab) return;
             currentTab = tab;
-
             const outgoing = document.querySelector('.tab-content.active');
             const incoming = document.getElementById(`tab-${tab}`);
 
@@ -1114,16 +1039,10 @@
             const cards = activeTab.querySelectorAll('.card, #areaFiltersContainer, .info-badge, .summary-card');
             if (tabFadeTimeline) tabFadeTimeline.kill();
             gsap.set(cards, { y: 18, opacity: 0 });
-            tabFadeTimeline = gsap.to(cards, {
-                y: 0, opacity: 1, duration: 0.45, ease: "power2.out",
-                stagger: 0.035, overwrite: true, clearProps: "transform"
-            });
+            tabFadeTimeline = gsap.to(cards, { y: 0, opacity: 1, duration: 0.45, ease: "power2.out", stagger: 0.035, overwrite: true, clearProps: "transform" });
         }
 
-        function clearCurrentTabData() {
-            if (currentTab === 'rmd') clearRMData();
-            else clearProdData();
-        }
+        function clearCurrentTabData() { if (currentTab === 'rmd') clearRMData(); else clearProdData(); }
 
         // ==================== UTILITY FUNCTIONS ====================
         function animateCounter(elementId, endValue, duration = 1.5) {
@@ -1149,20 +1068,17 @@
 
         function isTodayOrFuture(dateLike) {
             const d = dayjs(dateLike);
-            if (!d.isValid()) return false;
-            return d.isSameOrAfter(dayjs().startOf('day'), 'day');
+            return d.isValid() && d.isSameOrAfter(dayjs().startOf('day'), 'day');
         }
 
         function getHiddenRowSet(sheet) {
             const hidden = new Set();
-            const rowsMeta = sheet['!rows'] || [];
-            rowsMeta.forEach((r, idx) => { if (r && r.hidden) hidden.add(idx); });
+            (sheet['!rows'] || []).forEach((r, idx) => { if (r && r.hidden) hidden.add(idx); });
             return hidden;
         }
         function getHiddenColSet(sheet) {
             const hidden = new Set();
-            const colsMeta = sheet['!cols'] || [];
-            colsMeta.forEach((c, idx) => { if (c && c.hidden) hidden.add(idx); });
+            (sheet['!cols'] || []).forEach((c, idx) => { if (c && c.hidden) hidden.add(idx); });
             return hidden;
         }
 
@@ -1182,8 +1098,7 @@
                 try {
                     const data = new Uint8Array(e.target.result);
                     const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                    parseExcelDataRMD(firstSheet);
+                    parseExcelDataRMD(workbook.Sheets[workbook.SheetNames[0]]);
                     document.getElementById('rmdStatusBadge').style.display = 'inline';
                 } catch (error) {
                     console.error(error);
@@ -1212,7 +1127,6 @@
 
             const headerRow = rows[RMD_HEADER_ROW_INDEX];
             const keys = headerRow.map((h, idx) => hiddenCols.has(idx) ? null : String(h || '').trim());
-
             const colIndexByName = {};
             keys.forEach((k, idx) => { if (k) colIndexByName[k.toLowerCase()] = idx; });
 
@@ -1231,9 +1145,7 @@
             const etapaCol = findCol('etapa');
 
             const dateColIdxs = [];
-            keys.forEach((k, idx) => {
-                if (k && /^\d{2}-\d{2}-\d{4}$/.test(k) && !hiddenCols.has(idx)) dateColIdxs.push(idx);
-            });
+            keys.forEach((k, idx) => { if (k && /^\d{2}-\d{2}-\d{4}$/.test(k) && !hiddenCols.has(idx)) dateColIdxs.push(idx); });
 
             const dataRows = rows.slice(RMD_HEADER_ROW_INDEX + 1);
             const newProductsMap = new Map();
@@ -1241,13 +1153,11 @@
 
             dataRows.forEach((row, relIdx) => {
                 const absoluteRowIdx = RMD_HEADER_ROW_INDEX + 1 + relIdx;
-                if (hiddenRows.has(absoluteRowIdx)) return;
-                if (!row || row.length === 0) return;
+                if (hiddenRows.has(absoluteRowIdx) || !row || row.length === 0) return;
 
                 const orden = row[ordenCol];
                 if (!orden) return;
                 const planta = String(row[plantaCol] ?? "").trim();
-
                 if (!isPlantaValidaRMD(planta)) { excluidosPorPlanta++; return; }
 
                 const dates = dateColIdxs
@@ -1257,11 +1167,8 @@
 
                 if (dates.length > 0) {
                     newProductsMap.set(String(orden), {
-                        orden: String(orden),
-                        planta,
-                        codigo: String(row[codigoCol] ?? ""),
-                        descripcion: row[descCol] ?? "",
-                        etapa: String(row[etapaCol] ?? ""),
+                        orden: String(orden), planta, codigo: String(row[codigoCol] ?? ""),
+                        descripcion: row[descCol] ?? "", etapa: String(row[etapaCol] ?? ""),
                         dates: dates.sort((a, b) => new Date(formatToIso(a)).getTime() - new Date(formatToIso(b)).getTime())
                     });
                 }
@@ -1326,9 +1233,9 @@
 
         function initCalendarRMD() {
             calendarRMD = new FullCalendar.Calendar(document.getElementById('calendarRMD'), {
-                initialView: 'dayGridMonth', locale: 'es',
-                headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,dayGridWeek' },
-                buttonText: { today: 'Hoy', month: 'Mes', week: 'Semana' }, firstDay: 1, height: 'auto',
+                initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth', locale: 'es',
+                headerToolbar: { left: 'prev,next today', center: 'title', right: window.innerWidth < 768 ? 'dayGridMonth,listMonth' : 'dayGridMonth,dayGridWeek' },
+                buttonText: { today: 'Hoy', month: 'Mes', week: 'Semana', list: 'Lista' }, firstDay: 1, height: 'auto',
                 contentHeight: window.innerWidth < 768 ? 420 : 500,
                 eventClick: (info) => showProductModalRMD(info.event.extendedProps),
                 eventMouseEnter: (info) => info.el.setAttribute('title', `${info.event.extendedProps.descripcion}\nEtapa: ${getEtapaNombre(info.event.extendedProps.etapa)}`)
@@ -1354,7 +1261,10 @@
             alerts.forEach(a => {
                 const el = document.createElement('div');
                 el.className = 'p-3 rounded-lg bg-slate-800/40 border border-slate-700/50 cursor-pointer hover:bg-slate-700/60 transition-all shadow-sm';
+                el.setAttribute('role', 'button');
+                el.setAttribute('tabindex', '0');
                 el.onclick = () => showProductModalRMD(a.product);
+                el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showProductModalRMD(a.product); } });
                 el.innerHTML = `<div class="flex justify-between items-start mb-1.5"><span class="text-xs font-bold text-slate-200">#${a.product.orden}</span><span class="badge ${a.badgeClass} text-xs">${a.label}</span></div><p class="text-xs text-slate-300 truncate mb-2">${a.product.descripcion}</p><div class="flex justify-between items-center text-xs"><span class="text-slate-400 border border-slate-600 px-2 py-0.5 rounded bg-slate-900/50">${getEtapaNombre(a.product.etapa)}</span><span class="text-slate-400">Fecha: <span class="font-medium text-slate-200">${a.critStr}</span></span></div>`;
                 alertsList.appendChild(el);
             });
@@ -1378,11 +1288,7 @@
                     responsive: true, maintainAspectRatio: false,
                     plugins: {
                         legend: { display: false },
-                        tooltip: {
-                            backgroundColor: 'rgba(15,23,42,0.95)', borderColor: 'rgba(59,130,246,0.4)', borderWidth: 1,
-                            padding: 10, titleColor: '#f8fafc', bodyColor: '#cbd5e1', displayColors: false,
-                            callbacks: { title: (items) => `Semana ${items[0].label.replace('S','')}`, label: (c) => `${c.raw} órdenes` }
-                        }
+                        tooltip: { backgroundColor: 'rgba(15,23,42,0.95)', borderColor: 'rgba(59,130,246,0.4)', borderWidth: 1, padding: 10, titleColor: '#f8fafc', bodyColor: '#cbd5e1', displayColors: false, callbacks: { title: (items) => `Semana ${items[0].label.replace('S','')}`, label: (c) => `${c.raw} órdenes` } }
                     },
                     scales: { y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { precision: 0 } }, x: { grid: { display: false } } }
                 }
@@ -1398,18 +1304,14 @@
                     indexAxis: 'y', responsive: true, maintainAspectRatio: false,
                     plugins: {
                         legend: { display: false },
-                        tooltip: {
-                            backgroundColor: 'rgba(15,23,42,0.95)', borderColor: 'rgba(16,185,129,0.4)', borderWidth: 1,
-                            padding: 10, titleColor: '#f8fafc', bodyColor: '#cbd5e1', displayColors: false,
-                            callbacks: { label: (c) => `${c.raw} órdenes programadas` }
-                        }
+                        tooltip: { backgroundColor: 'rgba(15,23,42,0.95)', borderColor: 'rgba(16,185,129,0.4)', borderWidth: 1, padding: 10, titleColor: '#f8fafc', bodyColor: '#cbd5e1', displayColors: false, callbacks: { label: (c) => `${c.raw} órdenes programadas` } }
                     },
                     scales: { x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { precision: 0 } }, y: { grid: { display: false } } }
                 }
             });
         }
 
-        async function getNotesRMD(orden) { const notes = await storeGet(`notes_rmd_${orden}`); return notes || []; }
+        async function getNotesRMD(orden) { return (await storeGet(`notes_rmd_${orden}`)) || []; }
         async function saveNoteRMD(orden, text) {
             const notes = await getNotesRMD(orden);
             notes.push({ id: Date.now(), text, date: dayjs().format('DD/MM/YY HH:mm') });
@@ -1423,15 +1325,15 @@
         function showProductModalRMD(product) {
             Swal.fire({
                 title: `<div class="text-lg font-bold text-left text-white border-b border-slate-700/50 pb-2 mb-2 flex justify-between"><span>Detalle de Orden</span><span class="text-xs bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full">#${product.orden}</span></div>`,
-                html: `<div class="text-left space-y-3 text-sm px-1"><div class="grid grid-cols-2 gap-3 bg-slate-800/30 p-3 rounded-lg"><div><span class="text-slate-400 block text-xs uppercase">Planta</span><span class="font-semibold text-slate-200">${product.planta}</span></div><div><span class="text-slate-400 block text-xs uppercase">Código</span><span class="font-semibold text-slate-200">${product.codigo}</span></div></div><div class="bg-indigo-900/20 border border-indigo-500/30 p-2.5 rounded-lg flex justify-between"><span class="text-indigo-300 text-xs uppercase">Etapa</span><span class="font-bold text-indigo-400 text-xs">${getEtapaNombre(product.etapa)}</span></div><div><span class="text-slate-400 text-xs uppercase">Descripción</span><br><span class="font-medium text-slate-200">${product.descripcion}</span></div><div><span class="text-slate-400 text-xs uppercase">Fechas</span><br><div class="mt-1.5">${product.dates.map(d => `<span class="inline-block bg-slate-700/50 border border-slate-600 px-2 py-0.5 rounded text-xs text-slate-200 mr-1.5 mb-1.5">${d}</span>`).join('')}</div></div><div class="mt-4 pt-3 border-t border-slate-700/50"><h4 class="font-semibold text-slate-200 mb-2 text-xs uppercase">Observaciones</h4><div class="flex gap-1.5 mb-2"><input type="text" id="swal-note-input-rmd" class="flex-1 bg-slate-900/50 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none" placeholder="Añadir nota..."><button onclick="handleAddNoteRMD('${product.orden}')" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-lg text-xs">Guardar</button></div><div id="swal-notes-list-rmd" class="space-y-1.5 max-h-32 overflow-y-auto"></div></div></div>`,
-                showConfirmButton: false, showCloseButton: true, width: '550px', didOpen: () => renderModalNotesRMD(product.orden)
+                html: `<div class="text-left space-y-3 text-sm px-1"><div class="grid grid-cols-2 gap-3 bg-slate-800/30 p-3 rounded-lg"><div><span class="text-slate-400 block text-xs uppercase">Planta</span><span class="font-semibold text-slate-200">${product.planta}</span></div><div><span class="text-slate-400 block text-xs uppercase">Código</span><span class="font-semibold text-slate-200">${product.codigo}</span></div></div><div class="bg-indigo-900/20 border border-indigo-500/30 p-2.5 rounded-lg flex justify-between"><span class="text-indigo-300 text-xs uppercase">Etapa</span><span class="font-bold text-indigo-400 text-xs">${getEtapaNombre(product.etapa)}</span></div><div><span class="text-slate-400 text-xs uppercase">Descripción</span><br><span class="font-medium text-slate-200">${product.descripcion}</span></div><div><span class="text-slate-400 text-xs uppercase">Fechas</span><br><div class="mt-1.5">${product.dates.map(d => `<span class="inline-block bg-slate-700/50 border border-slate-600 px-2 py-0.5 rounded text-xs text-slate-200 mr-1.5 mb-1.5">${d}</span>`).join('')}</div></div><div class="mt-4 pt-3 border-t border-slate-700/50"><h4 class="font-semibold text-slate-200 mb-2 text-xs uppercase">Observaciones</h4><div class="flex gap-1.5 mb-2"><input type="text" id="swal-note-input-rmd" class="flex-1 bg-slate-900/50 border border-slate-600 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none" placeholder="Añadir nota..." aria-label="Añadir observación"><button onclick="handleAddNoteRMD('${product.orden}')" class="bg-blue-600 hover:bg-blue-500 text-white px-3 py-2 rounded-lg text-xs min-w-[44px]">Guardar</button></div><div id="swal-notes-list-rmd" class="space-y-1.5 max-h-32 overflow-y-auto"></div></div></div>`,
+                showConfirmButton: false, showCloseButton: true, width: 'min(550px, 94vw)', didOpen: () => renderModalNotesRMD(product.orden)
             });
         }
 
         async function renderModalNotesRMD(orden) {
             const container = document.getElementById('swal-notes-list-rmd'); if (!container) return;
             const notes = await getNotesRMD(orden);
-            container.innerHTML = notes.length === 0 ? '<p class="text-slate-500 text-xs italic text-center py-2">Sin notas.</p>' : notes.map(n => `<div class="bg-slate-800/50 p-2.5 rounded-lg border border-slate-700/50 flex justify-between items-start group"><div><p class="text-xs text-slate-300">${n.text}</p><p class="text-[10px] text-slate-500 mt-1">${n.date}</p></div><button onclick="handleDeleteNoteRMD('${orden}', ${n.id})" class="text-slate-500 hover:text-red-400 opacity-0 group-hover:opacity-100"><svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></div>`).join('');
+            container.innerHTML = notes.length === 0 ? '<p class="text-slate-500 text-xs italic text-center py-2">Sin notas.</p>' : notes.map(n => `<div class="bg-slate-800/50 p-2.5 rounded-lg border border-slate-700/50 flex justify-between items-start group"><div><p class="text-xs text-slate-300">${n.text}</p><p class="text-[10px] text-slate-500 mt-1">${n.date}</p></div><button onclick="handleDeleteNoteRMD('${orden}', ${n.id})" aria-label="Eliminar observación" title="Eliminar observación" class="text-slate-500 hover:text-red-400 opacity-100 md:opacity-0 md:group-hover:opacity-100 p-1.5 -m-1.5"><svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button></div>`).join('');
         }
 
         window.handleAddNoteRMD = async function (orden) {
@@ -1450,8 +1352,7 @@
 
         async function renderActivityRMD() {
             const logs = (await storeGet('dashboard_activity_rmd')) || [];
-            const container = document.getElementById('activityListRMD');
-            container.innerHTML = logs.length === 0 ? '<p class="text-slate-500 text-center mt-3">Sin actividad</p>' : logs.map(l => `<div class="flex items-start gap-2 p-1.5 hover:bg-slate-800/30 rounded border-b border-slate-700/30 last:border-0"><span class="text-blue-400/70 font-medium min-w-[65px] text-xs">${l.time}</span><span class="text-slate-300 text-xs">${l.message}</span></div>`).join('');
+            document.getElementById('activityListRMD').innerHTML = logs.length === 0 ? '<p class="text-slate-500 text-center mt-3">Sin actividad</p>' : logs.map(l => `<div class="flex items-start gap-2 p-1.5 hover:bg-slate-800/30 rounded border-b border-slate-700/30 last:border-0"><span class="text-blue-400/70 font-medium min-w-[65px] text-xs">${l.time}</span><span class="text-slate-300 text-xs">${l.message}</span></div>`).join('');
         }
 
         async function saveRMData() { await storeSet('dashboard_products_rmd', productsRMD); }
@@ -1466,7 +1367,7 @@
         }
 
         function clearRMData() {
-            Swal.fire({ title: '¿Limpiar datos RMD?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí', cancelButtonText: 'No', background: '#0f172a', color: '#f8fafc', customClass: { confirmButton: 'bg-red-600 px-3 py-1.5 rounded text-white mr-2 text-xs', cancelButton: 'bg-slate-600 px-3 py-1.5 rounded text-white text-xs' }, buttonsStyling: false }).then(async (res) => {
+            Swal.fire({ title: '¿Limpiar datos RMD?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí', cancelButtonText: 'No', background: '#0f172a', color: '#f8fafc', width: 'min(420px, 92vw)', customClass: { confirmButton: 'bg-red-600 px-4 py-2.5 rounded text-white mr-2 text-xs min-w-[44px]', cancelButton: 'bg-slate-600 px-4 py-2.5 rounded text-white text-xs min-w-[44px]' }, buttonsStyling: false }).then(async (res) => {
                 if (res.isConfirmed) {
                     await storeRemove('dashboard_products_rmd');
                     await storeRemove('dashboard_activity_rmd');
@@ -1555,10 +1456,7 @@
 
                 const headerVal = headerRow[idx];
                 const direct = parseExcelDateDirect(headerVal);
-                if (direct) {
-                    dateColMap[idx] = direct.format('YYYY-MM-DD');
-                    continue;
-                }
+                if (direct) { dateColMap[idx] = direct.format('YYYY-MM-DD'); continue; }
 
                 if (currentWeekKey && globalWeekMondayMap[currentWeekKey] !== undefined &&
                     typeof headerVal === 'number' && headerVal >= 1 && headerVal <= 31) {
@@ -1598,15 +1496,13 @@
                         availableAreas.add(sn);
 
                         const productoColIdx = headerRow.findIndex((h, idx) => !hiddenCols.has(idx) && /produc/i.test(String(h || '')));
-
                         const weekLabelRow = rows[PROD_WEEK_LABEL_ROW_INDEX] || [];
                         const dateColMap = buildDateColumnMap(headerRow, weekLabelRow, globalWeekMondayMap, hiddenCols);
 
                         const dataRows = rows.slice(PROD_HEADER_ROW_INDEX + 1);
                         dataRows.forEach((row, relIdx) => {
                             const absoluteRowIdx = PROD_HEADER_ROW_INDEX + 1 + relIdx;
-                            if (hiddenRows.has(absoluteRowIdx)) return;
-                            if (!row || row.length === 0) return;
+                            if (hiddenRows.has(absoluteRowIdx) || !row || row.length === 0) return;
 
                             const rawCod = row[codigoColIdx];
                             if (rawCod === undefined || rawCod === null || rawCod === '') return;
@@ -1617,21 +1513,15 @@
                             const scheduledDates = [];
                             Object.keys(dateColMap).forEach(colIdx => {
                                 const cellVal = row[colIdx];
-                                if (cellVal !== undefined && cellVal !== null && String(cellVal).trim() !== "") {
-                                    scheduledDates.push(dateColMap[colIdx]);
-                                }
+                                if (cellVal !== undefined && cellVal !== null && String(cellVal).trim() !== "") scheduledDates.push(dateColMap[colIdx]);
                             });
 
                             if (scheduledDates.length > 0) {
                                 const futureDates = filtrarFechasFuturas(scheduledDates);
                                 if (futureDates.length > 0) {
                                     const key = `${cod}_${sn}`;
-                                    if (!pmap.has(key)) {
-                                        pmap.set(key, { codigo: cod, producto: prod, area: sn, fechas: new Set(futureDates) });
-                                    } else {
-                                        const p = pmap.get(key);
-                                        futureDates.forEach(d => p.fechas.add(d));
-                                    }
+                                    if (!pmap.has(key)) pmap.set(key, { codigo: cod, producto: prod, area: sn, fechas: new Set(futureDates) });
+                                    else futureDates.forEach(d => pmap.get(key).fechas.add(d));
                                 }
                             }
                         });
@@ -1697,8 +1587,9 @@
 
         function initCalendarProd() {
             calendarProd = new FullCalendar.Calendar(document.getElementById('calendarProd'), {
-                initialView: 'dayGridMonth', locale: 'es',
-                headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,dayGridWeek' },
+                initialView: window.innerWidth < 768 ? 'listMonth' : 'dayGridMonth', locale: 'es',
+                headerToolbar: { left: 'prev,next today', center: 'title', right: window.innerWidth < 768 ? 'dayGridMonth,listMonth' : 'dayGridMonth,dayGridWeek' },
+                buttonText: { today: 'Hoy', month: 'Mes', week: 'Semana', list: 'Lista' },
                 firstDay: 1, height: 'auto', contentHeight: window.innerWidth < 768 ? 420 : 500,
                 eventClick: (i) => showModalProd(i.event.extendedProps),
                 eventMouseEnter: (i) => i.el.setAttribute('title', `${i.event.extendedProps.producto}\nÁrea: ${i.event.extendedProps.area}`)
@@ -1731,10 +1622,7 @@
             let u = [];
             productionData.forEach(p => {
                 if (currentAreaFilter !== 'TODAS' && p.area !== currentAreaFilter) return;
-                if (term) {
-                    const matches = p.codigo.toLowerCase().includes(term) || p.producto.toLowerCase().includes(term);
-                    if (!matches) return;
-                }
+                if (term && !(p.codigo.toLowerCase().includes(term) || p.producto.toLowerCase().includes(term))) return;
                 p.fechas.forEach(d => { if (dayjs(d).valueOf() >= fromTs) u.push({ date: d, ...p }); });
             });
             u.sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -1750,7 +1638,10 @@
                 const c = getAreaColor(i.area);
                 const e = document.createElement('div');
                 e.className = 'p-2.5 rounded-lg bg-slate-800/40 border border-slate-700/50 cursor-pointer hover:bg-slate-700/60 transition-all';
+                e.setAttribute('role', 'button');
+                e.setAttribute('tabindex', '0');
                 e.onclick = () => showModalProd(i);
+                e.addEventListener('keydown', (ev2) => { if (ev2.key === 'Enter' || ev2.key === ' ') { ev2.preventDefault(); showModalProd(i); } });
                 e.innerHTML = `<div class="flex justify-between items-center mb-1"><span class="text-xs font-bold px-1.5 py-0.5 rounded text-white" style="background-color:${c}">${i.area}</span><span class="text-xs text-slate-400">${dayjs(i.date).format('DD MMM')}</span></div><p class="text-xs font-medium text-slate-200 truncate">${i.producto}</p><p class="text-xs text-slate-500 mt-0.5">Cód: ${i.codigo}</p>`;
                 frag.appendChild(e);
             });
@@ -1766,17 +1657,11 @@
             if (searchInput) {
                 searchInput.addEventListener('input', (e) => {
                     clearTimeout(debounceTimer);
-                    debounceTimer = setTimeout(() => {
-                        upcomingSearchTerm = e.target.value;
-                        renderUpcomingProd();
-                    }, 150);
+                    debounceTimer = setTimeout(() => { upcomingSearchTerm = e.target.value; renderUpcomingProd(); }, 150);
                 });
             }
             if (dateFromInput) {
-                dateFromInput.addEventListener('change', (e) => {
-                    upcomingDateFrom = e.target.value || null;
-                    renderUpcomingProd();
-                });
+                dateFromInput.addEventListener('change', (e) => { upcomingDateFrom = e.target.value || null; renderUpcomingProd(); });
             }
         }
 
@@ -1796,11 +1681,7 @@
                     indexAxis: 'y', responsive: true, maintainAspectRatio: false,
                     plugins: {
                         legend: { display: false },
-                        tooltip: {
-                            backgroundColor: 'rgba(15,23,42,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
-                            padding: 10, titleColor: '#f8fafc', bodyColor: '#cbd5e1', displayColors: true,
-                            callbacks: { label: function (c) { return ` ${c.raw} productos (${pct[c.dataIndex]}%)`; } }
-                        }
+                        tooltip: { backgroundColor: 'rgba(15,23,42,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', padding: 10, titleColor: '#f8fafc', bodyColor: '#cbd5e1', displayColors: true, callbacks: { label: function (c) { return ` ${c.raw} productos (${pct[c.dataIndex]}%)`; } } }
                     },
                     scales: { x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { stepSize: 1, precision: 0 } }, y: { grid: { display: false }, reverse: true } }
                 }
@@ -1844,8 +1725,7 @@
                             }
                         },
                         tooltip: {
-                            backgroundColor: 'rgba(15,23,42,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
-                            padding: 10, titleColor: '#f8fafc', bodyColor: '#cbd5e1',
+                            backgroundColor: 'rgba(15,23,42,0.95)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', padding: 10, titleColor: '#f8fafc', bodyColor: '#cbd5e1',
                             callbacks: { label: function (context) { const value = context.raw; const pct = ((value / total) * 100).toFixed(1); return ` ${context.label}: ${value} productos (${pct}%)`; } }
                         }
                     },
@@ -1863,9 +1743,7 @@
                 if (currentAreaFilter !== 'TODAS' && p.area !== currentAreaFilter) return;
                 p.fechas.forEach(d => {
                     const dd = dayjs(d);
-                    if (dd.isSameOrAfter(today, 'day') && dd.isBefore(horizonEnd, 'day')) {
-                        dayCounts[d] = (dayCounts[d] || 0) + 1;
-                    }
+                    if (dd.isSameOrAfter(today, 'day') && dd.isBefore(horizonEnd, 'day')) dayCounts[d] = (dayCounts[d] || 0) + 1;
                 });
             });
             const labels = [];
@@ -1881,25 +1759,13 @@
             Chart.defaults.color = '#94a3b8'; Chart.defaults.font.family = 'Inter';
             chartTrendProd = new Chart(ctx, {
                 type: 'line',
-                data: {
-                    labels: displayLabels,
-                    datasets: [{
-                        label: 'Productos programados', data: values,
-                        borderColor: '#60a5fa', backgroundColor: gradient, fill: true, tension: 0.35,
-                        pointRadius: 3, pointBackgroundColor: '#3b82f6', pointBorderColor: '#0b1120', pointBorderWidth: 2,
-                        pointHoverRadius: 6
-                    }]
-                },
+                data: { labels: displayLabels, datasets: [{ label: 'Productos programados', data: values, borderColor: '#60a5fa', backgroundColor: gradient, fill: true, tension: 0.35, pointRadius: 3, pointBackgroundColor: '#3b82f6', pointBorderColor: '#0b1120', pointBorderWidth: 2, pointHoverRadius: 6 }] },
                 options: {
                     responsive: true, maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
                     plugins: {
                         legend: { display: false },
-                        tooltip: {
-                            backgroundColor: 'rgba(15,23,42,0.95)', borderWidth: 1, borderColor: 'rgba(59,130,246,0.4)',
-                            padding: 12, titleColor: '#f8fafc', bodyColor: '#cbd5e1', displayColors: false,
-                            callbacks: { label: (c) => `${c.raw} productos programados` }
-                        }
+                        tooltip: { backgroundColor: 'rgba(15,23,42,0.95)', borderWidth: 1, borderColor: 'rgba(59,130,246,0.4)', padding: 12, titleColor: '#f8fafc', bodyColor: '#cbd5e1', displayColors: false, callbacks: { label: (c) => `${c.raw} productos programados` } }
                     },
                     scales: {
                         y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { precision: 0 }, beginAtZero: true },
@@ -1914,14 +1780,14 @@
             Swal.fire({
                 title: `<div class="text-base font-bold text-left text-white border-b border-slate-700/50 pb-2 flex justify-between"><span>Detalle</span><span class="text-xs px-2 py-0.5 rounded text-white" style="background-color:${c}">${item.area}</span></div>`,
                 html: `<div class="text-left space-y-3 text-sm mt-2"><div><span class="text-slate-400 block text-xs uppercase">Código</span><span class="font-bold text-slate-200">${item.codigo}</span></div><div><span class="text-slate-400 block text-xs uppercase">Producto</span><span class="font-medium text-slate-200">${item.producto}</span></div><div><span class="text-slate-400 block text-xs uppercase mb-1.5">Días</span><div class="flex flex-wrap gap-1.5">${item.fechas.map(d => `<span class="bg-slate-800 border border-slate-600 px-2 py-0.5 rounded text-xs text-emerald-400">${dayjs(d).format('DD/MM/YYYY')}</span>`).join('')}</div></div></div>`,
-                showConfirmButton: true, confirmButtonText: 'Cerrar',
-                customClass: { confirmButton: 'bg-slate-700 hover:bg-slate-600 text-white px-4 py-1.5 rounded-lg text-xs' },
+                showConfirmButton: true, confirmButtonText: 'Cerrar', width: 'min(500px, 94vw)',
+                customClass: { confirmButton: 'bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-lg text-xs min-w-[44px]' },
                 buttonsStyling: false, background: '#0f172a'
             });
         }
 
         function clearProdData() {
-            Swal.fire({ title: '¿Limpiar?', text: 'Se borrará el programa.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí', cancelButtonText: 'No', background: '#0f172a', color: '#f8fafc', customClass: { confirmButton: 'bg-red-600 px-3 py-1.5 rounded text-white mr-2 text-xs', cancelButton: 'bg-slate-600 px-3 py-1.5 rounded text-white text-xs' }, buttonsStyling: false }).then(async r => {
+            Swal.fire({ title: '¿Limpiar?', text: 'Se borrará el programa.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí', cancelButtonText: 'No', background: '#0f172a', color: '#f8fafc', width: 'min(420px, 92vw)', customClass: { confirmButton: 'bg-red-600 px-4 py-2.5 rounded text-white mr-2 text-xs min-w-[44px]', cancelButton: 'bg-slate-600 px-4 py-2.5 rounded text-white text-xs min-w-[44px]' }, buttonsStyling: false }).then(async r => {
                 if (r.isConfirmed) {
                     await storeRemove('prod_data');
                     productionData = []; availableAreas.clear(); currentAreaFilter = 'TODAS';
@@ -1934,10 +1800,6 @@
         }
 
         // ==================== MÓDULO VALIDACIÓN DE MATERIALES (BASE DE DATOS + RMD AUTORIZADOS) ====================
-        // Lógica de cruce por AGRUPADOR + ETAPA:
-        // - databaseMaterials: Map<materialCodigo, { material, descripcion, agrupador, etapaPropia }>
-        // - agrupadorEtapasMap: Map<agrupadorNormalizado, Set<etapa>> — TODAS las etapas del agrupador (Base de Datos, columna I)
-        // - rmdAutorizadosEtapasPorAgrupador: Map<agrupadorNormalizado, Set<etapa AUTORIZADA>> (RMD Autorizados, columna H)
         let databaseMaterials = new Map();
         let agrupadorEtapasMap = new Map();
         let rmdAutorizadosEtapasPorAgrupador = new Map();
@@ -1945,19 +1807,13 @@
         let databaseMaterialsLoaded = false;
         let rmdAutorizadosLoaded = false;
         let ultimoResultadoValidacion = { revisados: 0, autorizados: 0, pendientes: [] };
-        // Materiales marcados manualmente como "ya autorizados" dentro del panel de Validación,
-        // aunque el cruce automático (Base de Datos + RMD Autorizados) los siga viendo pendientes.
-        // Clave: código de material. Se guarda para persistir entre sesiones/dispositivos.
         let manualAutorizados = new Set();
         let validacionFiltroEstado = 'todos'; // 'todos' | 'pendientes' | 'autorizados'
         let validacionBusqueda = '';
 
-        // Normaliza el texto de una etapa para comparar de forma consistente entre
-        // Base de Datos y RMD Autorizados (mayúsculas, sin espacios extra, sin tildes).
         function normalizeEtapa(raw) {
             if (raw === null || raw === undefined) return '';
-            return String(raw).trim().toUpperCase()
-                .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            return String(raw).trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         }
 
         function normalizeAgrupador(raw) {
@@ -1965,16 +1821,14 @@
             const digits = String(raw).replace(/[^0-9]/g, '');
             if (!digits) return null;
             const n = parseInt(digits, 10);
-            if (!n || isNaN(n)) return null;
-            return String(n);
+            return (!n || isNaN(n)) ? null : String(n);
         }
 
         function normalizeMaterialCode(raw) {
             if (raw === null || raw === undefined) return null;
             const s = String(raw).trim();
             if (!s) return null;
-            const digits = s.replace(/[^0-9]/g, '');
-            return digits || null;
+            return s.replace(/[^0-9]/g, '') || null;
         }
 
         function handleFileBaseDatos(e) { const file = e.target.files[0]; if (file) processFileBaseDatos(file); e.target.value = ''; }
@@ -1983,75 +1837,75 @@
         function processFileBaseDatos(file) {
             Swal.fire({ title: 'Procesando Base de Datos...', allowOutsideClick: false, didOpen: () => Swal.showLoading(), background: '#0f172a' });
             const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-                    const parsed = new Map();
-                    const etapasByAgr = new Map();
-                    let totalFilas = 0;
-
-                    workbook.SheetNames.forEach(sn => {
-                        const sheet = workbook.Sheets[sn];
-                        const hiddenCols = getHiddenColSet(sheet);
-                        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-                        if (rows.length < 2) return;
-                        const headerRow = rows[0];
-                        const keys = headerRow.map((h, idx) => hiddenCols.has(idx) ? null : String(h || '').trim().toLowerCase());
-                        const colIndexByName = {};
-                        keys.forEach((k, idx) => { if (k) colIndexByName[k] = idx; });
-                        const findCol = (...aliases) => {
-                            for (const a of aliases) {
-                                const found = Object.keys(colIndexByName).find(k => k.includes(a));
-                                if (found !== undefined) return colIndexByName[found];
-                            }
-                            return -1;
-                        };
-                        const materialCol = findCol('material');
-                        const descCol = findCol('descripci');
-                        const agrupadorCol = findCol('agrupador');
-                        const etapaCol = findCol('etapa');
-                        if (materialCol === -1) return;
-
-                        rows.slice(1).forEach(row => {
-                            if (!row || row.length === 0) return;
-                            const matCode = normalizeMaterialCode(row[materialCol]);
-                            if (!matCode) return;
-                            const agr = agrupadorCol !== -1 ? normalizeAgrupador(row[agrupadorCol]) : null;
-                            const etapa = etapaCol !== -1 ? String(row[etapaCol] || '').trim() : '';
-                            const desc = descCol !== -1 ? String(row[descCol] || '').trim() : '';
-                            totalFilas++;
-
-                            const etapaNorm = normalizeEtapa(etapa);
-                            if (agr && etapaNorm) {
-                                if (!etapasByAgr.has(agr)) etapasByAgr.set(agr, new Set());
-                                etapasByAgr.get(agr).add(etapaNorm);
-                            }
-                            if (!parsed.has(matCode)) {
-                                parsed.set(matCode, { material: matCode, descripcion: desc, agrupador: agr, etapaPropia: etapaNorm });
-                            }
-                        });
-                    });
-
-                    if (parsed.size === 0) {
-                        Swal.close();
-                        Swal.fire({ icon: 'warning', title: 'Formato inesperado', text: 'No se encontraron columnas reconocibles (Material, Agrupador, Etapa) en el archivo de Base de Datos.', background: '#0f172a' });
-                        return;
-                    }
-
-                    databaseMaterials = parsed;
-                    agrupadorEtapasMap = etapasByAgr;
-                    databaseMaterialsLoaded = true;
-                    saveValidacionData();
-                    document.getElementById('baseDatosStatusBadge').style.display = 'inline';
-                    Swal.fire({ icon: 'success', title: '¡Listo!', text: `${parsed.size} materiales cargados desde Base de Datos.`, timer: 2000, showConfirmButton: false, background: '#0f172a' });
-                    runValidacionMateriales();
-                } catch (error) {
-                    console.error(error);
-                    Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo leer el archivo de Base de Datos.', background: '#0f172a' });
-                }
-            };
+            reader.onload = (e) => { parseBaseDatosWorkbookData(new Uint8Array(e.target.result)); };
+            reader.onerror = () => { Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo leer el archivo de Base de Datos.', background: '#0f172a' }); };
             reader.readAsArrayBuffer(file);
+        }
+
+        function parseBaseDatosWorkbookData(data) {
+            try {
+                const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                const parsed = new Map();
+                const etapasByAgr = new Map();
+
+                workbook.SheetNames.forEach(sn => {
+                    const sheet = workbook.Sheets[sn];
+                    const hiddenCols = getHiddenColSet(sheet);
+                    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+                    if (rows.length < 2) return;
+                    const headerRow = rows[0];
+                    const keys = headerRow.map((h, idx) => hiddenCols.has(idx) ? null : String(h || '').trim().toLowerCase());
+                    const colIndexByName = {};
+                    keys.forEach((k, idx) => { if (k) colIndexByName[k] = idx; });
+                    const findCol = (...aliases) => {
+                        for (const a of aliases) {
+                            const found = Object.keys(colIndexByName).find(k => k.includes(a));
+                            if (found !== undefined) return colIndexByName[found];
+                        }
+                        return -1;
+                    };
+                    const materialCol = findCol('material');
+                    const descCol = findCol('descripci');
+                    const agrupadorCol = findCol('agrupador');
+                    const etapaCol = findCol('etapa');
+                    if (materialCol === -1) return;
+
+                    rows.slice(1).forEach(row => {
+                        if (!row || row.length === 0) return;
+                        const matCode = normalizeMaterialCode(row[materialCol]);
+                        if (!matCode) return;
+                        const agr = agrupadorCol !== -1 ? normalizeAgrupador(row[agrupadorCol]) : null;
+                        const etapa = etapaCol !== -1 ? String(row[etapaCol] || '').trim() : '';
+                        const desc = descCol !== -1 ? String(row[descCol] || '').trim() : '';
+
+                        const etapaNorm = normalizeEtapa(etapa);
+                        if (agr && etapaNorm) {
+                            if (!etapasByAgr.has(agr)) etapasByAgr.set(agr, new Set());
+                            etapasByAgr.get(agr).add(etapaNorm);
+                        }
+                        if (!parsed.has(matCode)) parsed.set(matCode, { material: matCode, descripcion: desc, agrupador: agr, etapaPropia: etapaNorm });
+                    });
+                });
+
+                if (parsed.size === 0) {
+                    Swal.close();
+                    Swal.fire({ icon: 'warning', title: 'Formato inesperado', text: 'No se encontraron columnas reconocibles (Material, Agrupador, Etapa) en el archivo de Base de Datos.', background: '#0f172a' });
+                    return false;
+                }
+
+                databaseMaterials = parsed;
+                agrupadorEtapasMap = etapasByAgr;
+                databaseMaterialsLoaded = true;
+                saveValidacionData();
+                document.getElementById('baseDatosStatusBadge').style.display = 'inline';
+                Swal.fire({ icon: 'success', title: '¡Listo!', text: `${parsed.size} materiales cargados desde Base de Datos.`, timer: 2000, showConfirmButton: false, background: '#0f172a' });
+                runValidacionMateriales();
+                return true;
+            } catch (error) {
+                console.error(error);
+                Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo leer el archivo de Base de Datos.', background: '#0f172a' });
+                return false;
+            }
         }
 
         function processFileRmdAutorizados(file) {
@@ -2092,7 +1946,6 @@
                         return;
                     }
 
-                    // Nueva lógica: se autoriza por AGRUPADOR + ETAPA, no por código puntual.
                     const etapasByAgrupador = new Map();
                     const raw = [];
                     rows.slice(1).forEach(row => {
@@ -2103,12 +1956,7 @@
                         const etapaNorm = normalizeEtapa(etapaRaw);
                         if (!etapasByAgrupador.has(agr)) etapasByAgrupador.set(agr, new Set());
                         etapasByAgrupador.get(agr).add(etapaNorm);
-                        raw.push({
-                            codigoAgrupador: agr,
-                            estado: estadoCol !== -1 ? String(row[estadoCol] || '').trim() : '',
-                            descripcion: descCol !== -1 ? String(row[descCol] || '').trim() : '',
-                            etapa: etapaRaw
-                        });
+                        raw.push({ codigoAgrupador: agr, estado: estadoCol !== -1 ? String(row[estadoCol] || '').trim() : '', descripcion: descCol !== -1 ? String(row[descCol] || '').trim() : '', etapa: etapaRaw });
                     });
 
                     if (etapasByAgrupador.size === 0) {
@@ -2140,11 +1988,7 @@
             await storeSet('val_flags', { databaseMaterialsLoaded, rmdAutorizadosLoaded });
         }
 
-        // Guarda solo las marcas manuales de autorización (se llama aparte para no reescribir
-        // todo el resto de datos de validación cada vez que el usuario marca/desmarca un material).
-        async function saveManualAutorizados() {
-            await storeSet('val_manual_autorizados', Array.from(manualAutorizados));
-        }
+        async function saveManualAutorizados() { await storeSet('val_manual_autorizados', Array.from(manualAutorizados)); }
 
         async function loadValidacionData() {
             const ma = await storeGet('val_manual_autorizados');
@@ -2169,7 +2013,6 @@
             if (rmdAutorizadosLoaded) document.getElementById('rmdAutorizadosStatusBadge').style.display = 'inline';
         }
 
-        // Marca/desmarca un material como autorizado manualmente y refresca la tabla + KPIs.
         async function toggleManualAutorizado(material) {
             if (manualAutorizados.has(material)) manualAutorizados.delete(material);
             else manualAutorizados.add(material);
@@ -2177,11 +2020,6 @@
             runValidacionMateriales();
         }
 
-        // Nueva lógica de cruce: por AGRUPADOR + ETAPA (no por código puntual).
-        // Un material puede tener varias etapas (según Base de Datos, columna I). Cada etapa se
-        // evalúa individualmente contra el conjunto de etapas autorizadas del mismo agrupador en
-        // RMD Autorizados (columna H). Si al menos una etapa no está autorizada, el material queda
-        // "pendiente" y se listan solo las etapas faltantes.
         function runValidacionMateriales() {
             updateFuentesStatusUI();
 
@@ -2222,43 +2060,22 @@
                 const info = databaseMaterials.get(cod);
 
                 if (!info) {
-                    pendientes.push({
-                        material: cod,
-                        descripcion: '(no encontrado en Base de Datos)',
-                        areas: Array.from(areas).join(', '),
-                        etapasPendientes: [],
-                        motivo: 'No encontrado en Base de Datos'
-                    });
+                    pendientes.push({ material: cod, descripcion: '(no encontrado en Base de Datos)', areas: Array.from(areas).join(', '), etapasPendientes: [], motivo: 'No encontrado en Base de Datos' });
                     return;
                 }
 
                 if (!info.agrupador) {
                     const etapasSinAgr = info.etapaPropia ? [info.etapaPropia] : [];
-                    pendientes.push({
-                        material: cod,
-                        descripcion: info.descripcion || '-',
-                        areas: Array.from(areas).join(', '),
-                        etapasPendientes: etapasSinAgr,
-                        motivo: 'Sin agrupador válido en Base de Datos'
-                    });
+                    pendientes.push({ material: cod, descripcion: info.descripcion || '-', areas: Array.from(areas).join(', '), etapasPendientes: etapasSinAgr, motivo: 'Sin agrupador válido en Base de Datos' });
                     return;
                 }
 
                 const etapasSet = agrupadorEtapasMap.get(info.agrupador);
-                const etapasMaterial = etapasSet && etapasSet.size > 0
-                    ? Array.from(etapasSet)
-                    : (info.etapaPropia ? [info.etapaPropia] : []);
-
+                const etapasMaterial = etapasSet && etapasSet.size > 0 ? Array.from(etapasSet) : (info.etapaPropia ? [info.etapaPropia] : []);
                 const etapasAutorizadas = rmdAutorizadosEtapasPorAgrupador.get(info.agrupador);
 
                 if (!etapasAutorizadas || etapasAutorizadas.size === 0) {
-                    pendientes.push({
-                        material: cod,
-                        descripcion: info.descripcion || '-',
-                        areas: Array.from(areas).join(', '),
-                        etapasPendientes: etapasMaterial,
-                        motivo: `Agrupador ${info.agrupador} sin RMD autorizado`
-                    });
+                    pendientes.push({ material: cod, descripcion: info.descripcion || '-', areas: Array.from(areas).join(', '), etapasPendientes: etapasMaterial, motivo: `Agrupador ${info.agrupador} sin RMD autorizado` });
                     return;
                 }
 
@@ -2267,21 +2084,12 @@
                 if (etapasPendientes.length === 0) {
                     autorizados++;
                 } else {
-                    pendientes.push({
-                        material: cod,
-                        descripcion: info.descripcion || '-',
-                        areas: Array.from(areas).join(', '),
-                        etapasPendientes: etapasPendientes,
-                        motivo: etapasPendientes.map(et => `Etapa ${et} no tiene RMD autorizado para el agrupador ${info.agrupador}`).join(' | ')
-                    });
+                    pendientes.push({ material: cod, descripcion: info.descripcion || '-', areas: Array.from(areas).join(', '), etapasPendientes: etapasPendientes, motivo: etapasPendientes.map(et => `Etapa ${et} no tiene RMD autorizado para el agrupador ${info.agrupador}`).join(' | ') });
                 }
             });
 
             pendientes.sort((a, b) => a.material.localeCompare(b.material));
 
-            // Separamos los que el usuario marcó manualmente como "ya autorizados" del conteo real
-            // de pendientes: siguen siendo visibles en la tabla (en verde), pero no cuentan como
-            // pendientes ni se exportan como tal.
             const pendientesReales = [];
             const autorizadosManualLista = [];
             pendientes.forEach(p => {
@@ -2311,7 +2119,6 @@
             }
         }
 
-        // Actualiza el estilo activo de los botones de filtro y vuelve a pintar la tabla.
         function refiltrarValidacionFiltros() {
             const map = { todos: 'filtroValTodos', pendientes: 'filtroValPendientes', autorizados: 'filtroValAutorizados' };
             Object.values(map).forEach(id => document.getElementById(id) && document.getElementById(id).classList.remove('active'));
@@ -2320,10 +2127,8 @@
             refiltrarTablaPendientes();
         }
 
-        // Aplica el filtro de estado (todos/pendientes/autorizados) y el buscador por texto,
-        // y dibuja la tabla con una columna de Estado y un botón de acción por fila.
         function renderTablaPendientes(filas) {
-            window.__ultimasFilasValidacion = filas; // para poder re-filtrar sin recalcular el cruce
+            window.__ultimasFilasValidacion = filas;
 
             let visibles = filas;
             if (validacionFiltroEstado === 'pendientes') visibles = visibles.filter(f => f.estado === 'pendiente');
@@ -2344,9 +2149,7 @@
             }
 
             body.innerHTML = visibles.map(p => {
-                const etapasTxt = p.etapasPendientes && p.etapasPendientes.length > 0
-                    ? p.etapasPendientes.join(', ')
-                    : (p.motivo || 'No encontrado');
+                const etapasTxt = p.etapasPendientes && p.etapasPendientes.length > 0 ? p.etapasPendientes.join(', ') : (p.motivo || 'No encontrado');
                 const esAutorizado = p.estado === 'autorizado';
                 const rowCls = esAutorizado
                     ? 'border-b border-slate-800/60 last:border-0 bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors'
@@ -2356,8 +2159,8 @@
                     : '<span class="inline-flex items-center gap-1 text-[10px] font-semibold text-red-300 bg-red-500/10 border border-red-500/30 px-2 py-0.5 rounded-full whitespace-nowrap">Pendiente</span>';
                 const etapasCls = esAutorizado ? 'text-emerald-300/70 line-through whitespace-nowrap' : 'text-red-300 whitespace-nowrap';
                 const accionBtn = esAutorizado
-                    ? `<button onclick="toggleManualAutorizado('${p.material}')" class="text-[10px] font-medium text-slate-400 hover:text-slate-200 border border-slate-600 hover:border-slate-400 px-2 py-1 rounded-md transition-colors whitespace-nowrap">Revertir</button>`
-                    : `<button onclick="toggleManualAutorizado('${p.material}')" class="text-[10px] font-medium text-emerald-400 hover:text-emerald-300 border border-emerald-500/40 hover:border-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10 px-2 py-1 rounded-md transition-colors whitespace-nowrap">Marcar autorizado</button>`;
+                    ? `<button onclick="toggleManualAutorizado('${p.material}')" class="text-[10px] font-medium text-slate-400 hover:text-slate-200 border border-slate-600 hover:border-slate-400 px-2 py-1.5 rounded-md transition-colors whitespace-nowrap min-h-[32px]">Revertir</button>`
+                    : `<button onclick="toggleManualAutorizado('${p.material}')" class="text-[10px] font-medium text-emerald-400 hover:text-emerald-300 border border-emerald-500/40 hover:border-emerald-400 bg-emerald-500/5 hover:bg-emerald-500/10 px-2 py-1.5 rounded-md transition-colors whitespace-nowrap min-h-[32px]">Marcar autorizado</button>`;
                 return `<tr class="${rowCls}" title="${p.motivo || ''}">
                     <td class="font-medium text-slate-200 whitespace-nowrap py-2">${p.material}</td>
                     <td class="text-slate-300 py-2">${p.descripcion}</td>
@@ -2369,10 +2172,7 @@
             }).join('');
         }
 
-        // Vuelve a aplicar filtro/búsqueda sobre las últimas filas calculadas, sin recalcular el cruce.
-        function refiltrarTablaPendientes() {
-            if (window.__ultimasFilasValidacion) renderTablaPendientes(window.__ultimasFilasValidacion);
-        }
+        function refiltrarTablaPendientes() { if (window.__ultimasFilasValidacion) renderTablaPendientes(window.__ultimasFilasValidacion); }
 
         function updateFuentesStatusUI() {
             const setStatus = (id, ok) => {
@@ -2393,9 +2193,7 @@
                 return;
             }
             const wsData = pendientes.map(p => ({
-                'Material': p.material,
-                'Descripción': p.descripcion,
-                'Área(s)': p.areas,
+                'Material': p.material, 'Descripción': p.descripcion, 'Área(s)': p.areas,
                 'Etapa(s) Pendiente(s)': p.etapasPendientes && p.etapasPendientes.length > 0 ? p.etapasPendientes.join(', ') : '-',
                 'Motivo': p.motivo || ''
             }));
@@ -2449,9 +2247,7 @@
             }
         }
 
-        function getSummaryChartCanvasesRMD() {
-            return [document.getElementById('chartWeeklyRMD'), document.getElementById('chartTimelineRMD')].filter(Boolean);
-        }
+        function getSummaryChartCanvasesRMD() { return [document.getElementById('chartWeeklyRMD'), document.getElementById('chartTimelineRMD')].filter(Boolean); }
         function getSummaryChartCanvasesProd() {
             const list = [document.getElementById('chartAreaDistribution'), document.getElementById('chartTrendProd')];
             const pieCard = document.getElementById('pieChartCard');
@@ -2489,9 +2285,7 @@
 
             let text = `Considerando únicamente Planta ATE y Planta LIMA, la planta con mayor volumen es ${plantaTop} con ${plantaTopCount} órdenes registradas. `;
             text += `El pico de producción será el día ${peakDateFmt}, con ${peakCount} órdenes con fecha crítica ese día. `;
-            text += vencidos > 0
-                ? `Se identificaron ${vencidos} órdenes con fecha crítica ya vencida que requieren atención inmediata.`
-                : `No se registran órdenes vencidas; el programa está al día.`;
+            text += vencidos > 0 ? `Se identificaron ${vencidos} órdenes con fecha crítica ya vencida que requieren atención inmediata.` : `No se registran órdenes vencidas; el programa está al día.`;
             textEl.textContent = text;
 
             statsEl.innerHTML = [
@@ -2543,8 +2337,7 @@
 
         function wireSummaryCopyButton(host, getCanvases) {
             const btn = host.querySelector('.summary-copy-btn');
-            if (!btn) return;
-            btn.addEventListener('click', () => handleCopySummary(host, getCanvases, btn));
+            if (btn) btn.addEventListener('click', () => handleCopySummary(host, getCanvases, btn));
         }
 
         async function handleCopySummary(host, getCanvases, btn) {
@@ -2564,15 +2357,11 @@
                 }
 
                 const combinedCanvas = buildCombinedSummaryCanvas(summaryText, canvases);
-
                 const blob = await new Promise(resolve => combinedCanvas.toBlob(resolve, 'image/png'));
 
                 if (navigator.clipboard && window.ClipboardItem) {
                     const textBlob = new Blob([summaryText], { type: 'text/plain' });
-                    const item = new ClipboardItem({
-                        'image/png': blob,
-                        'text/plain': textBlob
-                    });
+                    const item = new ClipboardItem({ 'image/png': blob, 'text/plain': textBlob });
                     await navigator.clipboard.write([item]);
                 } else {
                     await navigator.clipboard.writeText(summaryText);
@@ -2605,12 +2394,8 @@
             let currentLine = '';
             words.forEach(word => {
                 const testLine = currentLine ? `${currentLine} ${word}` : word;
-                if (measureCtx.measureText(testLine).width > maxTextWidth && currentLine) {
-                    lines.push(currentLine);
-                    currentLine = word;
-                } else {
-                    currentLine = testLine;
-                }
+                if (measureCtx.measureText(testLine).width > maxTextWidth && currentLine) { lines.push(currentLine); currentLine = word; }
+                else currentLine = testLine;
             });
             if (currentLine) lines.push(currentLine);
 
@@ -2620,7 +2405,6 @@
             const chartsPerRow = sourceCanvases.length > 1 ? 2 : 1;
             const rows = Math.ceil(sourceCanvases.length / chartsPerRow);
             const chartsBlockHeight = rows * (chartDisplayHeight + 20);
-
             const totalHeight = textBlockHeight + chartsBlockHeight + padding;
 
             const canvas = document.createElement('canvas');
@@ -2658,7 +2442,7 @@
 
                 colIdx++;
                 if (colIdx >= chartsPerRow) { colIdx = 0; cx = padding; cy += chartDisplayHeight + 20; }
-                else { cx += chartWidth + 16; }
+                else cx += chartWidth + 16;
             });
 
             return canvas;
@@ -2670,12 +2454,8 @@
                 const zone = document.getElementById(zoneId);
                 const input = document.getElementById(inputId);
                 if (!zone || !input) return;
-                ['dragenter', 'dragover'].forEach(evt => zone.addEventListener(evt, (e) => {
-                    e.preventDefault(); e.stopPropagation(); zone.classList.add('drag-over');
-                }));
-                ['dragleave', 'drop'].forEach(evt => zone.addEventListener(evt, (e) => {
-                    e.preventDefault(); e.stopPropagation(); zone.classList.remove('drag-over');
-                }));
+                ['dragenter', 'dragover'].forEach(evt => zone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.add('drag-over'); }));
+                ['dragleave', 'drop'].forEach(evt => zone.addEventListener(evt, (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.remove('drag-over'); }));
                 zone.addEventListener('drop', (e) => {
                     const file = e.dataTransfer.files && e.dataTransfer.files[0];
                     if (file && /\.(xlsx|xls)$/i.test(file.name)) handler(file);
